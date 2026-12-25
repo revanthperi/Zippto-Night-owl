@@ -1,0 +1,8 @@
+step,issue,rows_affected,rows_after,fix
+1,Raw rows loaded,,340249,Read every column as text to inspect formats
+2,Timestamps: legacy_pos UTC rows shifted to IST,102224.0,340249,ts + 5h30m where source_system = legacy_pos
+3,City spellings normalised (13 -> 4),102359.0,340249,lower/trim + mapping; validated against stores.csv
+4,Duplicate order rows removed,3702.0,336547,One row per order_id after normalising (copies proven identical)
+5,Test orders removed,900.0,335647,"Dropped is_test = True (C_TEST_QA, GMV 1)"
+6,Refund rows moved onto original orders,10005.0,325642,Negative -R rows summed into refund_amt
+7,Cancelled orders excluded from answers,8661.0,316981,Questions use delivered orders only

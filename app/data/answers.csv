@@ -1,0 +1,23 @@
+question,answer,query
+Q1 Delivered orders after cleaning (all 16 weeks),"316,981",SELECT count(*) FROM orders_clean WHERE status = 'DELIVERED'  -- notebook 01
+Q2 Net GMV by city since launch (ranked),"Bengaluru, 32123771.74, 1 | Mumbai, 29164027.49, 2 | Gurugram, 17017372.66, 3 | Hyderabad, 16815852.52, 4","SELECT city, round(sum(gmv - refund_amt), 2) AS net_gmv, rank() OVER (ORDER BY sum(gmv - refund_amt) DESC) AS rnk
+FROM econ WHERE since_launch GROUP BY city ORDER BY rnk"
+Q3 Night share of orders since launch (%),16.89,"SELECT round(100.0 * count(*) FILTER (WHERE is_night) / count(*), 2) AS night_share_pct FROM econ WHERE since_launch"
+Q4 AOV (GMV) night vs day since launch,"night, 475.08 | day, 575.3","SELECT CASE WHEN is_night THEN 'night' ELSE 'day' END AS slot, round(avg(gmv), 2) AS aov
+FROM econ WHERE since_launch GROUP BY 1 ORDER BY 1 DESC"
+Q5 On-time % night vs day since launch,"night, 80.31 | day, 66.58","SELECT CASE WHEN is_night THEN 'night' ELSE 'day' END AS slot, round(100.0 * avg(on_time::INT), 2) AS on_time_pct
+FROM econ WHERE since_launch GROUP BY 1 ORDER BY 1 DESC"
+Q6 Contribution margin per order night vs day since launch,"night, -21.52 | day, 97.17","SELECT CASE WHEN is_night THEN 'night' ELSE 'day' END AS slot, round(avg(cm), 2) AS cm_per_order
+FROM econ WHERE since_launch GROUP BY 1 ORDER BY 1 DESC"
+Q7 City with most negative CM per night order,"Hyderabad, -52.14","SELECT city, round(avg(cm), 2) AS night_cm_per_order
+FROM econ WHERE since_launch AND is_night GROUP BY city ORDER BY 2 LIMIT 1"
+Q8 Night repeat rate (% of night customers with 2+ night orders),"85.72, 8968","SELECT round(100.0 * avg((n >= 2)::INT), 2) AS night_repeat_pct, count(*) AS night_customers
+FROM (SELECT customer_id, count(*) AS n FROM econ WHERE since_launch AND is_night GROUP BY 1)"
+Q9 Refund rate (refunded GMV % of GMV) night vs day since launch,"night, 2.72 | day, 1.81","SELECT CASE WHEN is_night THEN 'night' ELSE 'day' END AS slot, round(100.0 * sum(refund_amt) / sum(gmv), 2) AS refund_rate_pct
+FROM econ WHERE since_launch GROUP BY 1 ORDER BY 1 DESC"
+Q10 Duplicate order rows removed,"3,702",SELECT count(*) FROM norm - count(*) FROM dedup  -- one row per order_id after fixing time and city (notebook 01)
+Q11 Raw rows with UTC timestamps,"102,224",SELECT count(*) FROM raw WHERE source_system = 'legacy_pos'  -- every one ends in Z (notebook 01)
+Q12 Night orders per assigned user (free vs control) and % lift,"free_delivery, 0.7467 | control, 0.6501 | lift 14.85%","SELECT a.experiment_group,
+       count(e.order_id) FILTER (WHERE e.is_night AND e.since_launch) * 1.0 / count(DISTINCT a.customer_id) AS night_orders_per_assigned_user
+FROM assign a LEFT JOIN econ e USING (customer_id)
+GROUP BY 1 ORDER BY 1 DESC"
